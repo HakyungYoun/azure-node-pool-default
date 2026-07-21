@@ -1,6 +1,9 @@
-# ---------------------------------------------------------------------------
-# 추가할 노드 풀 정의
-# ---------------------------------------------------------------------------
+# provider 구독 설정을 위한 variable 선언
+# variable "subscription_id" {
+#   type        = string
+#   description = "배포 대상 구독 ID"
+# }
+
 variable "node_pools" {
   description = "기존 AKS 클러스터에 추가할 노드 풀 목록"
   type = map(object({
@@ -28,11 +31,6 @@ variable "node_pools" {
     max_surge                     = optional(string, "10%")
     drain_timeout_in_minutes      = optional(number)
     node_soak_duration_in_minutes = optional(number)
-
-    iam = optional(map(object({
-      principal_id         = string
-      role_definition_name = string
-    })), {})
   }))
   validation {
     condition = alltrue([

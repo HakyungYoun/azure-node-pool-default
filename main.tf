@@ -47,34 +47,3 @@ resource "azurerm_kubernetes_cluster_node_pool" "node_pool" {
   }
 }
 
-# ---------------------------------------------------------------------------
-# 노드 풀 단위 IAM (Role Assignment)
-# var.node_pools 의 각 풀에 정의된 iam 맵(중첩 구조)을 flatten 해서
-# "풀이름|iam키" 형태의 단일 맵으로 만든 뒤 for_each 로 생성한다.
-#
-# scope 는 해당 노드 풀(agent pool) 리소스 자체.
-# ※ role assignment 를 생성하려면 apply 를 수행하는 주체(SP)에게
-#   대상 scope 에 대한 Microsoft.Authorization/roleAssignments/write 권한
-#   (Owner / User Access Administrator / RBAC Administrator 등)이 필요하다.
-# ---------------------------------------------------------------------------
-locals {
-  node_pool_role_assignments = merge([
-    for pool_key, pool in var.node_pools : {
-      for iam_key, iam in pool.iam :
-      "${pool_key}|${iam_key}" => {
-        pool_key             = pool_key
-        principal_id         = iam.principal_id
-        role_definition_name = iam.role_definition_name
-      }
-    }
-  ]...)
-}
-
-resource "azurerm_role_assignment" "node_pool" {
-  for_each = local.node_pool_role_assignments
-
-  scope                = azurerm_kubernetes_cluster_node_pool.node_pool[each.value.pool_key].id
-  principal_id         = each.value.principal_id
-  role_definition_name = each.value.role_definition_name
-}
-
